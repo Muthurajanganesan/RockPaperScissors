@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import './App.css';
 
 const App = () => {
@@ -9,7 +9,45 @@ const App = () => {
   const [computerScore, setComputerScore] = useState(0);
   const [roundsPlayed, setRoundsPlayed] = useState(0);
 
+  const [leaderboard, setLeaderboard] = useState([]);
+
   const choices = ['rock', 'paper', 'scissors'];
+
+  useEffect(() => {
+    fetchLeaderboard();
+  }, []);
+
+  const fetchLeaderboard = async () => {
+    try {
+      const response = await fetch('http://localhost:5000/api/leaderboard');
+      const data = await response.json();
+      setLeaderboard(data);
+    } catch (error) {
+      console.error('Error fetching leaderboard:', error);
+    }
+  };
+
+  const saveScore = async () => {
+    try {
+      await fetch('http://localhost:5000/api/score', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          player_score: playerScore,
+          computer_score: computerScore,
+          rounds_played: roundsPlayed,
+          result: playerScore > computerScore ? 'Win' : playerScore < computerScore ? 'Loss' : 'Draw'
+        }),
+      });
+      alert('Score Saved!');
+      fetchLeaderboard();
+    } catch (error) {
+      console.error('Error saving score:', error);
+      alert('Failed to save score');
+    }
+  };
 
   const getComputerChoice = () => {
     return choices[Math.floor(Math.random() * 3)];
@@ -148,9 +186,38 @@ const App = () => {
           )}
         </div>
 
-        <button className="reset-btn" onClick={resetGame}>
-          Reset Game
-        </button>
+        <div className="controls">
+          <button className="reset-btn" onClick={resetGame}>
+            Reset Game
+          </button>
+          <button className="save-btn" onClick={saveScore} style={{ marginLeft: '10px', backgroundColor: '#4CAF50', color: 'white', border: 'none', padding: '10px 20px', fontSize: '1rem', cursor: 'pointer', borderRadius: '5px' }}>
+            Save Score
+          </button>
+        </div>
+
+        <div className="leaderboard-section" style={{ marginTop: '30px', width: '100%' }}>
+          <h2>Leaderboard</h2>
+          <table style={{ width: '100%', borderCollapse: 'collapse', marginTop: '10px' }}>
+            <thead>
+              <tr style={{ backgroundColor: '#333', color: 'white' }}>
+                <th style={{ padding: '10px' }}>Date</th>
+                <th style={{ padding: '10px' }}>Player</th>
+                <th style={{ padding: '10px' }}>Computer</th>
+                <th style={{ padding: '10px' }}>Result</th>
+              </tr>
+            </thead>
+            <tbody>
+              {leaderboard.map((entry) => (
+                <tr key={entry.id} style={{ borderBottom: '1px solid #ddd' }}>
+                  <td style={{ padding: '10px' }}>{new Date(entry.played_at).toLocaleDateString()}</td>
+                  <td style={{ padding: '10px' }}>{entry.player_score}</td>
+                  <td style={{ padding: '10px' }}>{entry.computer_score}</td>
+                  <td style={{ padding: '10px' }}>{entry.result}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   );
